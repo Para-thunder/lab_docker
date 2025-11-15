@@ -1,0 +1,40 @@
+services:
+  mlflow:
+    build: ./mlflow_server
+    container_name: mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlflow_data/artifacts:/mlflow/artifacts
+      
+    command: ["./entrypoint.sh"]
+
+  trainer:
+    build:
+      context: ./trainer
+    container_name: trainer
+    depends_on:
+      - mlflow
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    networks:
+      - mlops_network
+
+  web:
+    build:
+      context: ./web
+    container_name: web
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mlflow
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    networks:
+      - mlops_network
+
+volumes:
+  mlflow_data:
+
+networks:
+  mlops_network:
